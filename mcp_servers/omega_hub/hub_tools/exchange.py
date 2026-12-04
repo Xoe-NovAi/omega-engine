@@ -32,6 +32,7 @@ MCP v1 Compatible:
 
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -42,7 +43,7 @@ import anyio
 from mcp_servers.omega_hub.server import mcp
 
 # Exchange root directory
-EXCHANGE_ROOT = Path("/home/arcana-novai/exchange")
+EXCHANGE_ROOT = Path(os.environ.get("OMEGA_EXCHANGE_ROOT", Path.home() / "exchange"))
 
 # Local node identifier (N0)
 LOCAL_NODE = "n0"

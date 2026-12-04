@@ -126,9 +126,13 @@ def test_read_round_trip_records_receipt(bound):
                    "reader": "kali"}, f"receipt shape wrong: {rec}"
     assert rec["at"].endswith("+00:00"), "receipt timestamp is not UTC-explicit"
 
-    # The envelope itself must be byte-identical: pure addition, M28-clean.
+    # Phase 0.1: read_by and state_history MUST also persist on disk.
     on_disk = fst.FederationStore._load(store.pending / f"{hid}.json")
-    assert on_disk.get("read_by") == {}, "envelope was mutated — journal must be pure addition"
+    assert "kali" in (on_disk.get("read_by") or {}), "read_by was not persisted on disk"
+    events = [e.get("event") for e in (on_disk.get("state_history") or [])]
+    assert "read" in events, f"state_history missing 'read' event: {on_disk.get('state_history')}"
+    ok, why = fe.verify_envelope(on_disk)
+    assert ok, f"envelope failed verification after read persistence: {why}"
 
     assert fsync_calls, "fsync was NOT called: a receipt that vanishes on crash is lost"
 

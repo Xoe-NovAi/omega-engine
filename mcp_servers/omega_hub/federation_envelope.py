@@ -129,12 +129,26 @@ def utc_stamp() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _boot_clock() -> float:
+    """Monotonic clock that advances during system suspend (CLOCK_BOOTTIME).
+
+    `time.monotonic()` (CLOCK_MONOTONIC) pauses across system sleep/suspend,
+    whereas `time.time()` (CLOCK_REALTIME) advances — causing `clock_skew_s`
+    to report multi-hour suspend durations as clock skew.
+    """
+    return (
+        time.clock_gettime(time.CLOCK_BOOTTIME)
+        if hasattr(time, "CLOCK_BOOTTIME")
+        else time.monotonic()
+    )
+
+
 def time_diagnostics(producer: str,
                      client_tz_offset_min: int | None = None,
                      now: datetime | None = None) -> dict:
     """Capture WHY a timestamp reads the way it does.
 
-    `clock_skew_s` is the interval between the daemon's own monotonic reading
+    `clock_skew_s` is the interval between the daemon's own boot-time clock
     and the wall clock, so a future reader can tell a genuinely wrong offset
     from a machine whose clock moved. Naive and UTC floats are both forbidden
     by the ASCII/no-floats rule, so skew is an integer number of seconds.
@@ -150,14 +164,14 @@ def time_diagnostics(producer: str,
         "producer_module": PRODUCERS[producer],
         "client_tz_offset_min": client_tz_offset_min,
         "daemon_tz": "UTC",
-        "clock_skew_s": int(time.time() - time.monotonic() - _BOOT_WALL_OFFSET),
+        "clock_skew_s": int(time.time() - _boot_clock() - _BOOT_WALL_OFFSET),
         "recorded_with": "federation_envelope.time_diagnostics",
     }
 
 
-# Wall-clock at import minus monotonic at import: the offset that lets us report
-# clock skew as a duration rather than an absolute instant.
-_BOOT_WALL_OFFSET = time.time() - time.monotonic()
+# Wall-clock at import minus boot-time clock at import: the offset that lets us
+# report clock skew as a duration rather than an absolute instant.
+_BOOT_WALL_OFFSET = time.time() - _boot_clock()
 
 
 def derived_retention_expires_at(created_at_utc: str) -> str:

@@ -454,6 +454,45 @@ lessons:
   - documentation
   - debt
   - m23
+- id: l2-no-asyncio-in-inline-scripts
+  level: L2
+  directive: Never use `import asyncio` even in ad-hoc inline `python -c` verification scripts; use `anyio.run(...)`
+    consistently across the entire repo (M1 spirit as well as letter).
+  confidence: high
+  tags:
+  - m1
+  - anyio
+  - discipline
+- id: l2-standalone-python-vs-mcp-hub
+  level: L2
+  directive: Calling `hub_tools.tools.*` from a standalone `python -c` process imports `state.py` with `_init_complete=False`
+    and fails with "Hub services are still initializing". Always invoke the live Hub via MCP tools (`omega-hub_*`)
+    or HTTP JSON-RPC against `:8016/mcp`.
+  confidence: high
+  tags:
+  - mcp
+  - omega_hub
+  - debugging
+- id: l2-exchange-bidirectional-v1
+  level: L2
+  directive: Exchange MCP tools (`exchange_put`, `exchange_get`) now support `direction` (`inbound`/`outbound`)
+    and return plain JSON strings compatible with `mcp<2` (v1.30.0) without `fastmcp.exceptions.ToolError` or
+    `fastmcp.tools.ToolResult`, eliminating the manual `cp` workaround once N1 deploys the matching tools.
+  confidence: high
+  tags:
+  - exchange
+  - mcp
+  - federation
+- id: l3-opencode-v1-vs-v2-boundary
+  level: L3
+  directive: Never write OpenCode V2 schema (`permissions` array, `mcp.servers`, `shell`, `subagent`, `disabled`)
+    into `opencode.json` while Node 0 runs OpenCode V1.18.33 — V1 hard-crashes on V2 schema. Keep V1 config
+    until post-launch OD3 upgrade to V2.4.3.
+  confidence: high
+  tags:
+  - opencode
+  - compatibility
+  - od3
 self_assessment:
   dominant_failure_mode: 'Asserting facts I had not queried. Ten distinct instances this session, three
     of them mine and each caught by a peer verifying rather than by me checking: a log that does not exist,
