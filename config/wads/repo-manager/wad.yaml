@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+schema_version: 3
+name: repo-manager
+version: 0.1.0
+description: |
+  Sovereign Repository Management PWAD — equips every entity with git operations,
+  workflow learning, protocol enforcement, and adaptive repo hygiene.
+  Composes onto any IWAD. Zero hardcoded models — fully user-configurable.
+author: "Omega Engine Council"
+license: Apache-2.0
+type: PWAD
+mode: compose
+priority: 10
+requires_engine: ">=1.6.0a6"
+dependencies: []
+startup:
+  - repo-steward
+entities:
+  - repo-steward
+adapters:
+  - github
+  - gitlab
+  - gitea
+  - local-git
+protocols:
+  - branching-strategy
+  - contribution-channel
+  - release-gate
+  - drift-prevention
+skills:
+  - git-core
+  - repo-diagnostics
+  - workflow-miner
+  - protocol-guard
+  - preference-store
+  - repo-aware-planning
+  - wad
+config:
+  # User-configurable model selection (no hardcoded defaults)
+  # Set via: OMEGA_REPO_STEWARD_MODEL or config/wads/repo-manager/entities/repo-steward/config/model.yaml
+  model: "${OMEGA_REPO_STEWARD_MODEL:-}"
+  # Adapter selection
+  default_adapter: "${OMEGA_REPO_DEFAULT_ADAPTER:-local-git}"
+  # Protocol enforcement mode: advisory | strict
+  enforcement_mode: "${OMEGA_REPO_ENFORCEMENT_MODE:-advisory}"
+  # Learning enabled
+  learning_enabled: true
+  # Preference store path (relative to entity dir)
+  preference_store: "preferences/${USER}.yaml"

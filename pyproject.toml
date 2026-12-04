@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+requires = ["setuptools>=61.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "the-omega-engine"
+version = "1.6.0a10"
+description = "Omega Engine — Sovereign AI Runtime — Local-first, entity-centric, provider-agnostic AI council"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "headroom-ai",
+    "aiosqlite==0.22.1",
+    "annotated-doc==0.0.4",
+    "annotated-types==0.7.0",
+    "anyio==4.13.0",
+    "APScheduler==3.10.4",
+    "attrs==26.1.0",
+    "certifi==2026.4.22",
+    "cffi==2.0.0",
+    "click==8.3.3",
+    "cryptography==48.0.0",
+    "python-age>=0.1.0",  # C-2: age encryption package (NOT "age"); 0.1.0 is latest published on PyPI
+    "fastapi==0.136.1",
+    "h11==0.16.0",
+    "httpcore==1.0.9",
+    "httpx2[http2]==2.5.0",  # [Strike 7.1] Pydantic fork of httpx; API-compatible superset
+    "httpx-sse==0.4.3",
+    "idna>=3.18",  # httpx2 requires idna>=3.18
+    "iniconfig==2.3.0",
+    "jsonschema==4.26.0",
+    "json-repair>=0.30.0",  # used by src/omega/ingestion/extractors.py
+    "jsonschema-specifications==2025.9.1",
+    "markdown-it-py==4.2.0",
+    "mdurl==0.1.2",
+    "mcp>=1.28.1,<2",  # CG-01: hold v1 until Hub migrates to external FastMCP / SDK v2 deliberately
+    "packaging==26.2",
+    "pluggy==1.6.0",
+    "pycparser==3.0",
+    "pydantic==2.13.4",
+    "pydantic-settings==2.14.1",
+    "pydantic_core==2.46.4",
+    "Pygments==2.20.0",
+    "PyJWT==2.12.1",
+    "python-dotenv==1.2.2",
+    "python-multipart==0.0.28",
+    "pytz==2026.2",
+    "PyYAML==6.0.3",
+    "keyring>=24.0.0",
+    "referencing==0.37.0",
+    "rpds-py==0.30.0",
+    "shellingham==1.5.4",
+    "six==1.17.0",
+    "sse-starlette==3.4.4",
+    "starlette==1.0.0",
+    "tenacity==9.1.4",
+    "tiktoken>=0.7.0",
+    "typer==0.25.1",
+    "typing-inspection==0.4.2",
+    "typing_extensions>=4.15.0",
+    "tzlocal==5.3.1",
+    "uvicorn==0.46.0",
+    "prompt-toolkit==3.0.52",
+    "psutil==7.2.2",
+    "sqlite-vec>=0.1.9,<0.2.0",
+    "rich==15.0.0",
+    "python-docx==1.2.0",
+    "PyMuPDF==1.25.3",
+    "odfpy==1.4.1",
+    "striprtf==0.0.25",
+    "beautifulsoup4==4.13.4",
+    "aiofiles>=23.2",
+    "opentelemetry-sdk>=1.20",
+]
+
+[project.optional-dependencies]
+native = ["llama-cpp-python>=0.3.0,<0.4.0"]
+cli = ["typer[full]", "rich>=15.0.0", "shellingham>=1.5.0", "textual>=0.80.0"]
+# [INST-1-fix2] Optional subsystem extras — core install (.[native,cli]) must
+# NOT pull these; every module importing them carries an ImportError lazy-guard.
+# [redis-20260928] `memory = ["redis==7.4.1"]` REMOVED (Architect ruling,
+# twice). The extra existed to satisfy RedisStorageProvider, which is gone.
+# An empty extra is kept so `.[memory]` does not break any existing install
+# command or CI step that still passes it — the flag now means "core memory
+# features", which are all local.
+memory = []
+vectors = ["qdrant-client==1.18.0"]
+youtube = [
+    "youtube-transcript-api>=0.6.3",
+    "yt-dlp>=2025.1.1",
+]
+warp = ["warp-proxy-pool"]
+dev = [
+    "pytest>=9.0.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-cov>=6.0.0",
+    "pytest-timeout>=2.4.0",
+    "flake8>=7.0.0",
+    "ruff>=0.6.0",  # required by scripts/m23_gate.py (M23 CI gate)
+    "scikit-learn>=1.4.0",  # required by src/omega/eval/calibrate.py (isotonic regression)
+    "hypothesis>=6.100.0",
+    "pytest-xdist>=3.5",
+    "pytest-testmon>=1.4",
+    "pytest-clarity",
+    "pathspec>=0.12.1",  # used by tests/contract/test_context_packer*.py
+    "pytest-json-report",
+    "pytest-instafail",
+    "pytest-tldr",
+    "pytest-randomly",
+]
+all = ["omega[native,cli,dev,memory,vectors,youtube]"]
+
+[project.scripts]
+omega = "omega.cli.oracle_cli:main"
+omega-install = "scripts.install_omega:main"
+
+[project.urls]
+Homepage = "https://github.com/Xoe-NovAi/omega-engine"
+Repository = "https://github.com/Xoe-NovAi/omega-engine"
+Issues = "https://github.com/Xoe-NovAi/omega-engine/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+omega = [
+    "config_data/**/*.yaml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+anyio_mode = "auto"
+pythonpath = ["."]
+# Tier markers (2 tiers max - Carmack)
+markers = [
+    "unit: fast tests (<10s total), run by default",
+    "integration: slow tests (DB, network, full stack), opt-in",
+    "chaos: fault-injection / host-destruction test",
+    "real_oom_sensor: exercises the real host RAM sensor; must not be neutralised",
+]
+
+# Default: fast tier only, parallel, stop on first failure, short traceback
+# NOTE: -m "not integration" REMOVED from addopts — it over-reached and made
+# test-all/test-cov/test-random silently skip integration tests.
+# Individual targets (test, test-prepush, test-clarity) pass -m explicitly.
+# NOTE (2026-08-24 OOM root-cause fix): -n auto is now MEMORY-AWARE via
+# pytest_xdist_auto_num_workers in tests/conftest.py — workers computed from
+# MemAvailable at launch (350MB/worker + 2.5GB system reserve). Full speed on
+# an idle box; throttles only under real agent-session pressure. The earlier
+# hard -n 4 was symptom mitigation; this is the mechanism.
+# [carmack-20260928] The phantom --ignore below is REMOVED, not commented out.
+# It named `data/entities/roc_racoon/workspace/odysseus-dev`, a path that has
+# never existed in git. Under pytest 9.1.1 an `--ignore` matching nothing
+# SILENCES ALL COLLECTION and exits 0 — a green build masking a suite that
+# never ran. Verified in both directions here.
+# [maat-20260928] `-x` is ALSO REMOVED, with cause: it aborts at the first
+# failure, so the reported number is however many failed before the run died,
+# and with `-n auto` WHICH tests run first varies per run. This repo's true
+# failure state was 41 while a default `pytest` reported 4. Same defect class
+# as the phantom --ignore: a reporting surface that cannot go red.
+# Fail-fast still exists where it belongs — `pytest -x` in a deliberate local
+# run — just never as the default, because the default is what people quote.
+addopts = "-n auto --tb=short --timeout=60 --durations=15"
+
+# testmon config (incremental re-runs) — enabled per-target via --testmon flag
+# testmon = true        # REMOVED: caused PytestConfigWarning (invalid global option)
+# testmon_store = ".testmondata"  # REMOVED: invalid config option
+
+[tool.coverage.run]
+source = ["src/omega"]
+omit = [
+    "src/omega/workers/*",
+    "src/omega/ingestion/*",
+    "src/omega/library/*",
+]
+
+[tool.coverage.report]
+fail_under = 80
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["S110", "S112", "BLE001", "E722"]
+[tool.ruff.lint.flake8-bandit]
+check-typed-exception = true
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S110", "S112", "BLE001"]

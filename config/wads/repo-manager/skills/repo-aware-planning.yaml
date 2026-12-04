@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: repo-aware-planning
+version: 0.1.0
+description: |
+  Integrates repository state with task planning. Every task gets a branch,
+  every PR links to a task, every release has a plan with rollback.
+integration_points:
+  - name: task_to_branch
+    description: "Every task creates/gets a branch with enforced naming"
+    trigger: task_created
+    action: |
+      1. Extract task type (feat, fix, docs, chore, etc.)
+      2. Generate branch name per user's pattern (node1/<topic>, etc.)
+      3. Create branch from appropriate base (main, develop, etc.)
+      4. Link branch to task in Hivemind context
+      5. Update workflow-miner with branching signal
+
+  - name: commit_to_task
+    description: "Link commits to tasks via conventional messages"
+    trigger: commit_created
+    action: |
+      1. Parse commit message for task references (e.g. "feat(auth): ... #123")
+      2. Link commit to task in Hivemind
+      3. Update task progress in Hivemind
+      4. Update workflow-miner with style signal
+
+  - name: pr_to_task
+    description: "Auto-link PRs to tasks via branch name or commit messages"
+    trigger: pr_created
+    action: |
+      1. Extract task ID from branch name or commits
+      2. Link PR to task in Hivemind
+      3. Set PR labels based on task type
+      3. Notify task owner via Hivemind
+
+  - name: release_planning
+    description: "Version bump → changelog → tag → release with rollback plan"
+    trigger: release_requested
+    action: |
+      1. Determine version bump (semver) from commits since last tag
+      2. Generate changelog in user's preferred style
+      3. Create release branch (release/vX.Y.Z)
+      4. Generate rollback branch (backup/pre-release-vX.Y.Z)
+      4. Create tag (signed, annotated)
+      5. Generate release notes
+      5. Push tag and release branch
+      6. Log to Hivemind with full context
+
+  - name: dependency_tracking
+    description: "Track submodule/fork sync status in plans"
+    trigger: session_start
+    action: |
+      1. Check all submodules for upstream divergence
+      2. Check fork sync status
+      3. Report in session briefing
+      4. Add sync tasks to plan if needed
+
+  - name: rollback_planning
+    description: "Every deploy plan includes rollback branch"
+    trigger: deploy_planned
+    action: |
+      1. Create rollback branch at current HEAD
+      2. Name: backup/pre-deploy-<timestamp>-<target>
+      3. Include rollback instructions in plan
+      4. Verify rollback branch is clean
+
+  - name: drift_aware_planning
+    description: "Factor repo drift into task planning"
+    trigger: task_planning
+    action: |
+      1. Run repo-diagnostics
+      2. If unpushed > threshold: add "push" task before new work
+      3. If stale branches: add "cleanup" task
+      4. If divergence: add "sync" task
+      5. Prioritize hygiene tasks appropriately
+
+outputs:
+  - task_branch_mapping: "Hivemind context with task↔branch links"
+  - release_plan: "Structured plan with rollback, changelog, verification"
+  - session_briefing: "Repo health + drift + suggested hygiene tasks"
+  - rollback_instructions: "Step-by-step rollback for each deploy"
+
+integration:
+  - oracle: "Routes repo tasks to repo-steward or git-operator"
+  - hivemind: "Context posts for every link, progress update"
+  - workflow-miner: "Learns from planning patterns"
+  - protocol-guard: "Enforces naming, commit format, protection"

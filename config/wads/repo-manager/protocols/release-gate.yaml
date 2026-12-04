@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: release-gate
+version: 0.1.0
+description: |
+  Defines the gates that must pass before a release tag is cut.
+  Enforced by protocol-guard and CI.
+gates:
+  - id: version-consistency
+    description: "pyproject.toml, CHANGELOG.md, README.md, FACTS.yaml all match tag"
+    command: ".venv/bin/python scripts/check_version_consistency.py --tag <tag>"
+    required: true
+
+  - id: changelog-extraction
+    description: "Release notes extract cleanly from CHANGELOG.md"
+    command: ".venv/bin/python scripts/check_release_changelog.py --tag <tag>"
+    required: true
+
+  - id: facts-check
+    description: "All documented facts verified against FACTS.yaml"
+    command: "make check-doc-facts"
+    required: true
+
+  - id: m23-failure-integrity
+    description: "No new soft-failure patterns"
+    command: "make check-m23-failure-integrity"
+    required: true
+
+  - id: m1-anyio
+    description: "No asyncio imports in src/omega/"
+    command: "make check-m1-anyio"
+    required: true
+
+  - id: allowlist-check
+    description: "Public allowlist clean (0 files removed)"
+    command: "bash scripts/apply_public_allowlist.sh"
+    required: true
+
+  - id: handoff-liveness
+    description: "Handoff plane not dead (>24h no activity)"
+    command: "make check-handoff-liveness"
+    required: true
+
+  - id: temple-grade
+    description: "Full temple-grade suite passes (53/53)"
+    command: "make temple-grade"
+    required: true
+
+  - id: clean-worktree-install
+    description: "Editable install succeeds in clean worktree"
+    command: "make check-hub-imports"
+    required: true
+
+  - id: artifact-verification
+    description: "Published wheel/sdist SHA256 matches local build"
+    command: "scripts/verify_artifact_clean_env.py"
+    required: true
+
+  - id: tag-immutable
+    description: "Tag points to explicit SHA, peel verified"
+    command: "git tag -v <tag> && git rev-parse <tag>^{commit}"
+    required: true
+
+enforcement:
+  - all gates must pass before tag push
+  - CI runs gates automatically on tag push
+  - manual override requires N0 escalation
+  - failed gate = tag not created (or deleted if pushed)
+
+tag_format:
+  pattern: "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\.\\d+)?$"
+  examples: ["v1.6.0a6", "v1.6.0", "v2.0.0-rc.1"]
+  annotation: required
+  signature: required
+  message_template: |
+    Release {version}
+
+    {changelog_excerpt}
+
+    Signed-off-by: {author}

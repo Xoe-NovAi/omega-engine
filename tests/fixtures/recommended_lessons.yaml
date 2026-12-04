@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+#
+# SPDX-License-Identifier: Apache-2.0
+
+proposals:
+  - level: L3
+    principle: "Always verify before trust"
+    source: "test session"
+    confidence: 0.9
+  - level: L2
+    insight: "Verification reduces risk"
+    source: "test analysis"
+    confidence: 0.8

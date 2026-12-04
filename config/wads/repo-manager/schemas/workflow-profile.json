@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft/2020-12/schema#",
+  "$id": "https://omega-engine.org/schemas/workflow-profile.json",
+  "title": "Workflow Profile",
+  "type": "object",
+  "properties": {
+    "user": {"type": "string"},
+    "updated": {"type": "string", "format": "date-time"},
+    "version": {"type": "integer", "default": 1},
+    "model_preference": {"type": "string"},
+    "adapter_preference": {"type": "string", "enum": ["github", "gitlab", "gitea", "local-git"]},
+    "enforcement_mode": {"type": "string", "enum": ["advisory", "strict"]},
+    "cadence": {
+      "type": "object",
+      "properties": {
+        "commit_frequency": {"type": "string", "enum": ["hourly", "daily", "weekly", "per_feature"]},
+        "push_frequency": {"type": "string", "enum": ["per_commit", "per_session", "daily", "weekly"]},
+        "typical_session_hours": {"type": "number", "minimum": 0},
+        "active_hours": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 23}}
+      }
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "preferred_prefixes": {"type": "array", "items": {"type": "string"}},
+        "body_percentage": {"type": "number", "minimum": 0, "maximum": 100},
+        "avg_body_lines": {"type": "number", "minimum": 0},
+        "co_author_rate": {"type": "number", "minimum": 0, "maximum": 100},
+        "sign_rate": {"type": "number", "minimum": 0, "maximum": 100}
+      }
+    },
+    "branching": {
+      "type": "object",
+      "properties": {
+        "strategy": {"type": "string", "enum": ["topic_per_task", "direct_to_main", "long_lived"]},
+        "naming_pattern": {"type": "string"},
+        "typical_lifetime_days": {"type": "number", "minimum": 0},
+        "merge_strategy": {"type": "string", "enum": ["ff", "no_ff", "squash", "rebase"]},
+        "cleanup_after_merge": {"type": "boolean"}
+      }
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "self_review": {"type": "boolean"},
+        "pr_usage": {"type": "boolean"},
+        "pair_commit_rate": {"type": "number", "minimum": 0, "maximum": 100},
+        "review_depth": {"type": "string", "enum": ["cursory", "standard", "detailed"]}
+      }
+    },
+    "release": {
+      "type": "object",
+      "properties": {
+        "tag_on_merge": {"type": "boolean"},
+        "changelog_style": {"type": "string", "enum": ["keepachangelog", "conventional", "custom"]},
+        "version_bump_preference": {"type": "string", "enum": ["patch", "minor", "major"]}
+      }
+    },
+    "tools": {
+      "type": "object",
+      "properties": {
+        "interface": {"type": "string", "enum": ["cli", "gui", "ide", "mixed"]},
+        "aliases": {"type": "object"},
+        "editor": {"type": "string"},
+        "diff_tool": {"type": "string"}
+      }
+    },
+    "pain_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {"type": "string", "enum": ["forgotten_push", "merge_conflict", "lost_work", "wrong_branch", "forgotten_tag", "other"]},
+          "frequency": {"type": "string", "enum": ["rare", "occasional", "frequent", "constant"]},
+          "last_occurrence": {"type": "string", "format": "date-time"},
+          "resolution": {"type": "string"},
+          "prevention": {"type": "string"}
+        },
+        "required": ["type", "frequency"]
+      }
+    },
+    "adaptation_mode": {"type": "string", "enum": ["guided", "adaptive", "power"]}
+  },
+  "required": ["user", "updated", "version"]
+}

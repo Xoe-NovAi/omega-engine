@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+#
+# SPDX-License-Identifier: Apache-2.0
+
+entity:
+  name: test_entity
+  archetype: test
+  voice:
+    tone: neutral
+    style: concise
+  lessons_learned:
+    - "L3 test principle: always verify"
+  approved_lessons: []
+  config:
+    model: test-model
+    temperature: 0.7

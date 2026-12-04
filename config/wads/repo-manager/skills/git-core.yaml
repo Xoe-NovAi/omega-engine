@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: git-core
+version: 0.1.0
+description: |
+  Primitive git operations — safe, audited, preview-first. Every mutating operation
+  requires explicit confirmation, shows preview, logs to Hivemind. Adapter-agnostic.
+operations:
+  # Read-only (instant, no confirmation)
+  - name: status
+    description: "Working tree status with context (staged, unstaged, untracked, branch, upstream)"
+    params: {}
+    returns: "structured status object"
+    confirmation: false
+
+  - name: diff
+    description: "Staged/unstaged diff with context lines"
+    params:
+      staged: {type: boolean, default: false}
+      context_lines: {type: integer, default: 3}
+    returns: "unified diff string"
+    confirmation: false
+
+  - name: log
+    description: "Structured commit history, filterable, exportable"
+    params:
+      limit: {type: integer, default: 20}
+      since: {type: string, description: "ISO date or relative (e.g. '1 week ago')"}
+      author: {type: string}
+      grep: {type: string}
+      format: {type: string, enum: [oneline, full, json], default: oneline}
+    returns: "commit list"
+    confirmation: false
+
+  - name: blame
+    description: "Line-by-line annotation with author context"
+    params:
+      file: {type: string, required: true}
+      start_line: {type: integer}
+      end_line: {type: integer}
+    returns: "annotated lines"
+    confirmation: false
+
+  - name: branch_list
+    description: "All branches with upstream tracking status"
+    params:
+      remote: {type: boolean, default: false}
+      merged: {type: boolean, default: false}
+    returns: "branch list with tracking info"
+    confirmation: false
+
+  - name: remote_list
+    description: "All remotes with URLs and fetch/push status"
+    params: {}
+    returns: "remote list"
+    confirmation: false
+
+  # Mutating (require confirmation, show preview, log to Hivemind)
+  - name: commit
+    description: "Create commit with conventional message, optional sign-off, co-authors"
+    params:
+      message: {type: string, required: true}
+      body: {type: string}
+      co_authors: {type: array, items: {type: string}}
+      sign: {type: boolean, default: false}
+      amend: {type: boolean, default: false}
+      allow_empty: {type: boolean, default: false}
+    returns: "commit SHA"
+    confirmation: true
+    preview: "shows diff summary, message, affected files"
+
+  - name: push
+    description: "Push with upstream tracking verification, force-with-lease safety"
+    params:
+      remote: {type: string, default: "origin"}
+      branch: {type: string, default: "current"}
+      force_with_lease: {type: boolean, default: false}
+      set_upstream: {type: boolean, default: true}
+    returns: "push result"
+    confirmation: true
+    preview: "shows commits to push, upstream status, force-with-lease warning if applicable"
+
+  - name: pull
+    description: "Pull with rebase/merge strategy per policy"
+    params:
+      remote: {type: string, default: "origin"}
+      branch: {type: string, default: "current"}
+      rebase: {type: boolean, default: true}
+      autostash: {type: boolean, default: true}
+    returns: "pull result"
+    confirmation: true
+    preview: "shows commits to pull, rebase/merge strategy"
+
+  - name: branch_create
+    description: "Create branch with naming enforcement"
+    params:
+      name: {type: string, required: true}
+      start_point: {type: string, default: "HEAD"}
+      checkout: {type: boolean, default: true}
+      enforce_naming: {type: boolean, default: true}
+    returns: "branch name"
+    confirmation: true
+    preview: "shows branch name, start point, naming validation"
+
+  - name: branch_delete
+    description: "Delete branch (local and/or remote) with merge verification"
+    params:
+      name: {type: string, required: true}
+      remote: {type: boolean, default: false}
+      force: {type: boolean, default: false}
+      verify_merged: {type: boolean, default: true}
+    returns: "deletion result"
+    confirmation: true
+    preview: "shows branch, merge status, remote tracking"
+
+  - name: merge
+    description: "Merge with ff-only default, --no-ff for features"
+    params:
+      branch: {type: string, required: true}
+      ff_only: {type: boolean, default: true}
+      no_ff: {type: boolean, default: false}
+      message: {type: string}
+    returns: "merge commit SHA"
+    confirmation: true
+    preview: "shows commits to merge, ff/no-ff strategy, conflict prediction"
+
+  - name: rebase
+    description: "Interactive rebase with conflict guidance, safety branch"
+    params:
+      onto: {type: string, required: true}
+      branch: {type: string, default: "current"}
+      interactive: {type: boolean, default: true}
+      autosquash: {type: boolean, default: true}
+      create_safety_branch: {type: boolean, default: true}
+    returns: "rebase result"
+    confirmation: true
+    preview: "shows commits to rebase, conflict prediction, safety branch name"
+
+  - name: stash
+    description: "Named stash with metadata"
+    params:
+      name: {type: string}
+      message: {type: string}
+      include_untracked: {type: boolean, default: false}
+    returns: "stash ref"
+    confirmation: false
+
+  - name: stash_pop
+    description: "Pop stash with conflict guidance"
+    params:
+      stash: {type: string, default: "latest"}
+    returns: "pop result"
+    confirmation: true
+    preview: "shows stash contents, conflict prediction"
+
+  - name: tag
+    description: "Semver tag, annotated, signed, with changelog entry"
+    params:
+      name: {type: string, required: true}
+      message: {type: string}
+      sign: {type: boolean, default: true}
+      force: {type: boolean, default: false}
+    returns: "tag ref"
+    confirmation: true
+    preview: "shows tag name, target commit, message, sign status"
+
+  - name: bisect
+    description: "Automated bisect with test command"
+    params:
+      good: {type: string, required: true}
+      bad: {type: string, required: true}
+      test_cmd: {type: string, required: true}
+    returns: "culprit commit"
+    confirmation: true
+    preview: "shows range, test command, estimated steps"
+
+  # Safety utilities
+  - name: safety_branch
+    description: "Create timestamped safety branch before destructive ops"
+    params:
+      prefix: {type: string, default: "backup"}
+    returns: "branch name"
+    confirmation: false
+
+  - name: preview_diff
+    description: "Show what a mutating operation would change"
+    params:
+      operation: {type: string, required: true}
+      params: {type: object, required: true}
+    returns: "preview summary"
+    confirmation: false

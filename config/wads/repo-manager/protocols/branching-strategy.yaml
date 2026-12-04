@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: branching-strategy
+version: 0.1.0
+description: |
+  Defines the branching models available for the repo-manager PWAD.
+  User selects one; protocol-guard enforces it.
+models:
+  - id: A
+    name: "Simple — Work on main"
+    description: |
+      Retire long-lived topic branches. Work directly on local main,
+      push to origin every session. Tag milestones.
+    rules:
+      - branch: main
+        protection: required
+        direct_commits: allowed
+      - topic_branches: discouraged
+      - merge: ff_only
+      - push_cadence: every_session
+    pros:
+      - Zero ceremony
+      - No branch confusion
+      - Nothing stranded on side branches
+    cons:
+      - No staging buffer
+      - Requires main to be stable
+      - origin/main fate must be resolved first
+
+  - id: B
+    name: "Topic branches + merge-back (recommended)"
+    description: |
+      main = always current, pushed at session close.
+      One short-lived branch per work stream, named after the actual work.
+      Merge to main (fast-forward where possible), delete branch, push.
+    rules:
+      - branch: main
+        protection: required
+        direct_commits: forbidden
+        merge: ff_only
+      - topic_branches: required
+        naming: "node1/<topic> | client/<name> | feature/<topic> | fix/<topic> | docs/<topic> | chore/<topic>"
+        lifetime_max_days: 14
+        merge: no_ff
+        cleanup_on_merge: required
+      - push_cadence: every_session_for_main, on_completion_for_topics
+    pros:
+      - Matches CONTRIBUTING.md ("one atomic change per branch")
+      - Clean history
+      - Each stream isolated
+      - Drift visible (branch outliving work is obvious)
+    cons:
+      - Requires discipline
+      - Diagnostic enforces it
+
+  - id: C
+    name: "Main + Develop"
+    description: |
+      main = stable milestones; develop = rolling integration branch
+      (replaces node1/all-5-mcp-green).
+    rules:
+      - branch: main
+        protection: required
+        direct_commits: forbidden
+        merge: no_ff
+        source: develop
+      - branch: develop
+        protection: optional
+        direct_commits: allowed
+        merge: ff_only
+      - topic_branches: optional
+        merge_into: develop
+    pros:
+      - Keeps stable point
+      - Low ceremony
+    cons:
+      - Still two long-lived branches
+      - "develop" is same "integration" concept already rejected
+
+default: B
+customization:
+  - users_can_define_own: true
+  - pattern_regex: user_definable
+  - lifetime_days: user_definable
+  - merge_strategy: user_definable
+  - cleanup_policy: user_definable

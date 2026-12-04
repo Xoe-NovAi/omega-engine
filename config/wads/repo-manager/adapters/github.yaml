@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: github
+version: 0.1.0
+description: |
+  GitHub REST API v3 + GraphQL adapter. Supports all repo operations via GitHub API.
+  Requires GITHUB_TOKEN or gh auth.
+auth:
+  - env: GITHUB_TOKEN
+  - gh_auth: true
+  - token_file: "~/.config/gh/hosts.yml"
+base_url: "https://api.github.com"
+graphql_url: "https://api.github.com/graphql"
+rate_limit:
+  rest: 5000/hour
+  graphql: 5000/hour
+operations:
+  # Repository
+  - repo_get
+  - repo_create
+  - repo_delete
+  - repo_fork
+  - repo_sync
+
+  # Branches
+  - branch_list
+  - branch_get
+  - branch_create
+  - branch_delete
+  - branch_protection_get
+  - branch_protection_set
+
+  # Commits
+  - commit_get
+  - commit_list
+  - commit_create
+  - commit_status_list
+  - commit_status_create
+
+  # Pull Requests
+  - pr_list
+  - pr_get
+  - pr_create
+  - pr_update
+  - pr_merge
+  - pr_close
+  - pr_review_request
+  - pr_review_submit
+  - pr_checks_list
+
+  # Tags & Releases
+  - tag_list
+  - tag_create
+  - tag_delete
+  - release_create
+  - release_get
+  - release_update
+  - release_delete
+  - release_asset_upload
+
+  # Issues & Projects
+  - issue_list
+  - issue_create
+  - issue_update
+  - issue_close
+  - project_board_get
+
+  # Webhooks
+  - webhook_list
+  - webhook_create
+  - webhook_delete
+
+  # Git Data
+  - blob_create
+  - tree_create
+  - ref_create
+  - ref_delete
+
+  # Actions
+  - workflow_list
+  - workflow_run_list
+  - workflow_run_logs
+
+authentication:
+  - header: "Authorization: Bearer ${GITHUB_TOKEN}"
+  - header: "Accept: application/vnd.github+json"
+  - header: "X-GitHub-Api-Version: 2022-11-28"
+
+pagination:
+  per_page: 100
+  max_pages: 100
+
+error_handling:
+  - retry_on: [403, 429, 500, 502, 503]
+  - max_retries: 3
+  - backoff: exponential

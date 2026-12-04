@@ -1,0 +1,184 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: wad
+version: 0.1.0
+description: |
+  Natural language WAD authoring — build, evaluate, export, and validate WADs
+  through the Repo Steward entity. Composes onto any WAD to give it repo hygiene.
+operations:
+  # WAD Building
+  - name: wad_build
+    description: "Build a WAD from natural language specification or existing directory"
+    params:
+      spec: {type: string, description: "Natural language description of the WAD to build"}
+      source_dir: {type: string, description: "Existing directory to package as WAD (optional)"}
+      name: {type: string, description: "WAD name (auto-generated if not provided)"}
+      version: {type: string, default: "0.1.0"}
+      type: {type: string, enum: [pwad, iwad], default: "pwad"}
+      output_dir: {type: string, default: "~/.omega/wads/"}
+    returns: "WAD build result with path, manifest, entity/room/eval count"
+    confirmation: true
+    preview: "shows WAD structure, files to create, estimated size"
+
+  - name: wad_create
+    description: "Create a new WAD scaffold with manifest, entities/, rooms/, evals/"
+    params:
+      name: {type: string, required: true}
+      type: {type: string, enum: [pwad, iwad], default: "pwad"}
+      template: {type: string, enum: [minimal, standard, full], default: "minimal"}
+      output_dir: {type: string, default: "~/.omega/wads/"}
+    returns: "Created WAD scaffold path"
+    confirmation: false
+
+  - name: wad_add_entity
+    description: "Add an entity to an existing WAD from natural language"
+    params:
+      wad_name: {type: string, required: true}
+      spec: {type: string, description: "Natural language description of the entity"}
+      room: {type: string, description: "Room to add entity to (optional)"}
+    returns: "Entity file path and updated WAD"
+    confirmation: true
+    preview: "shows entity YAML, room assignment"
+
+  - name: wad_add_room
+    description: "Add a room to an existing WAD"
+    params:
+      wad_name: {type: string, required: true}
+      name: {type: string, required: true}
+      description: {type: string}
+      entities: {type: array, items: {type: string}}
+      default_entity: {type: string}
+    returns: "Room file path and updated WAD"
+    confirmation: true
+    preview: "shows room YAML, entity assignments"
+
+  - name: wad_add_eval
+    description: "Add an evaluation to an existing WAD"
+    params:
+      wad_name: {type: string, required: true}
+      name: {type: string, required: true}
+      room: {type: string, required: true}
+      entity: {type: string, required: true}
+      tests: {type: array, items: {type: object}, description: "Test cases with input/expect_contains"}
+    returns: "Eval file path and updated WAD"
+    confirmation: true
+    preview: "shows eval YAML, test cases"
+
+  # WAD Evaluation
+  - name: wad_eval
+    description: "Run evaluations for a WAD (requires engine with Ollama)"
+    params:
+      wad_name: {type: string, required: true}
+      eval_name: {type: string, description: "Specific eval to run (default: all)"}
+      model: {type: string, description: "Model override for eval"}
+      output_format: {type: string, enum: [summary, detailed, json], default: "summary"}
+    returns: "Eval results with pass/fail, coverage, recommendations"
+    confirmation: false
+
+  - name: wad_test_entity
+    description: "Test a specific entity with sample queries"
+    params:
+      wad_name: {type: string, required: true}
+      entity_name: {type: string, required: true}
+      queries: {type: array, items: {type: string}, description: "Test queries"}
+      model: {type: string, description: "Model override"}
+    returns: "Entity responses with quality assessment"
+    confirmation: false
+
+  # WAD Export/Packaging
+  - name: wad_export
+    description: "Export WAD as .wad bundle (tar.gz) for distribution"
+    params:
+      wad_name: {type: string, required: true}
+      output_path: {type: string, description: "Output .wad file path"}
+      include_git: {type: boolean, default: false}
+    returns: "Exported .wad bundle path and size"
+    confirmation: false
+
+  - name: wad_install
+    description: "Install a .wad bundle into ~/.omega/wads/ or CONFIG_DIR/wads/"
+    params:
+      bundle_path: {type: string, required: true}
+      target: {type: string, enum: [user, config], default: "user"}
+      name: {type: string, description: "Override WAD name"}
+    returns: "Installed WAD path"
+    confirmation: true
+    preview: "shows bundle contents, install target, name"
+
+  # WAD Validation
+  - name: wad_check
+    description: "Validate WAD structure, manifest, entities, rooms, evals"
+    params:
+      wad_name: {type: string, required: true}
+      fix: {type: boolean, default: false, description: "Attempt to fix issues"}
+    returns: "Validation report with issues, warnings, suggestions"
+    confirmation: false
+
+  - name: wad_lint
+    description: "Lint WAD for best practices, naming conventions, completeness"
+    params:
+      wad_name: {type: string, required: true}
+      strict: {type: boolean, default: false}
+    returns: "Lint report with style issues, missing fields, recommendations"
+    confirmation: false
+
+  # WAD Discovery/Management
+  - name: wad_list
+    description: "List available WADs with status, version, type"
+    params:
+      show_all: {type: boolean, default: false}
+    returns: "WAD list table"
+    confirmation: false
+
+  - name: wad_info
+    description: "Show detailed WAD information"
+    params:
+      wad_name: {type: string, required: true}
+    returns: "WAD details: manifest, entities, rooms, evals, dependencies"
+    confirmation: false
+
+  - name: wad_load
+    description: "Load a WAD (add to active_pwads or set as active_iwad)"
+    params:
+      wad_name: {type: string, required: true}
+      as_iwad: {type: boolean, default: false}
+    returns: "Updated active WAD config"
+    confirmation: true
+    preview: "shows current active WADs, new active WADs"
+
+  - name: wad_unload
+    description: "Unload a WAD (remove from active_pwads)"
+    params:
+      wad_name: {type: string, required: true}
+    returns: "Updated active WAD config"
+    confirmation: true
+    preview: "shows current active PWADs, WAD to remove"
+
+  # WAD Composition
+  - name: wad_compose
+    description: "Compose multiple PWADs into a combined configuration"
+    params:
+      pwads: {type: array, items: {type: string}, required: true}
+      name: {type: string, required: true}
+      output_dir: {type: string, default: "~/.omega/wads/"}
+    returns: "Composed WAD path"
+    confirmation: true
+    preview: "shows source PWADs, composition strategy, conflicts"
+
+  - name: wad_dependencies
+    description: "Analyze WAD dependencies and compatibility"
+    params:
+      wad_name: {type: string, required: true}
+    returns: "Dependency graph, conflicts, missing requirements"
+    confirmation: false
+
+  # Natural Language Interface
+  - name: wad_natural
+    description: "Build/modify WADs through natural language conversation"
+    params:
+      instruction: {type: string, required: true, description: "Natural language instruction"}
+      context_wad: {type: string, description: "Existing WAD to modify (optional)"}
+    returns: "WAD changes applied or new WAD created"
+    confirmation: true
+    preview: "shows interpreted intent, planned changes"

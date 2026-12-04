@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Xoe-NovAi
+# SPDX-License-Identifier: Apache-2.0
+
+name: gitlab
+version: 0.1.0
+description: |
+  GitLab REST API v4 adapter. Supports all repo operations via GitLab API.
+  Requires GITLAB_TOKEN.
+auth:
+  - env: GITLAB_TOKEN
+  - token_file: "~/.config/gitlab/token"
+base_url: "https://gitlab.com/api/v4"
+operations:
+  # Projects
+  - project_get
+  - project_create
+  - project_delete
+  - project_fork
+
+  # Branches
+  - branch_list
+  - branch_get
+  - branch_create
+  - branch_delete
+  - branch_protection_get
+  - branch_protection_set
+
+  # Commits
+  - commit_get
+  - commit_list
+  - commit_create
+  - commit_status_list
+
+  # Merge Requests
+  - mr_list
+  - mr_get
+  - mr_create
+  - mr_update
+  - mr_merge
+  - mr_close
+  - mr_approve
+
+  # Tags & Releases
+  - tag_list
+  - tag_create
+  - tag_delete
+  - release_create
+  - release_get
+
+  # Issues
+  - issue_list
+  - issue_create
+  - issue_update
+  - issue_close
+
+  # CI/CD
+  - pipeline_list
+  - pipeline_get
+  - job_list
+  - job_logs
+
+authentication:
+  - header: "PRIVATE-TOKEN: ${GITLAB_TOKEN}"
+  - header: "Content-Type: application/json"
+
+pagination:
+  per_page: 100
+  max_pages: 100
