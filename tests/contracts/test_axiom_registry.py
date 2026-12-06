@@ -31,9 +31,10 @@ MISSING_DIR = Path("config/wads/__nonexistent_axiom_wad__")
 # whose subject intentionally does not ship (the D-624 failure class).
 #
 # Skip rather than delete: on this host, and on any deployment that installs the
-# ANAi WAD, the contract still has teeth.
+# ANAi WAD, the contract still has teeth. Check axioms.yaml specifically because
+# config/wads/arcana_novai/ may exist with host-only plugins/ and no axioms.yaml.
 requires_anai_wad = pytest.mark.skipif(
-    not WAD_DIR.is_dir(),
+    not (WAD_DIR / "axioms.yaml").is_file(),
     reason="ANAi WAD is host-side only and is not shipped publicly (D-628)",
 )
 

@@ -53,6 +53,11 @@ scripts/wad_diff.py                # Structural WAD diff tool
 scripts/wad_hot_reload.py          # Hot-reload file watcher for WAD development
 scripts/wad_registry.py            # WAD marketplace / registry CLI
 scripts/soul_render.py             # WAD soul → target-neutral agent prompt renderer
+scripts/omega_exchange_server.py   # Exchange v3 origin server (:8019, ledger-gated)
+scripts/exchange_client.py         # Exchange v3 client (verify, pull, put)
+scripts/exchange_install.sh        # Exchange v3 installer & acceptance checks
+scripts/comms_check.py             # Exchange v3 sha256-on-read gate
+scripts/sync_state.py              # Exchange v3 repo/exchange/pin state publisher
 
 # [RELEASE-HARDENING P1] CI-required release scripts. Public release.yml and the
 # public Makefile invoke these during tag-push release / temple-grade. The curated
@@ -148,6 +153,12 @@ docs/guides/how-to-add-agent.md   # Sovereign agent creation guide
 docs/strategy/DEBUT_REMEDIATION_MANUAL_20260817.md
 docs/strategy/PUBLIC_ALLOWLIST.txt
 docs/strategy/INGESTION_PIPELINE_SPEC.md
+docs/operations/EXCHANGE_V3.md
+docs/federation/N0_EXCHANGE_V3_PROMOTION_GUIDE.md
+docs/federation/N0_EXCHANGE_V3_IMPLEMENTATION_GUIDE.md
+docs/federation/N0_REPO_MANAGER_PWAD_DELTA_20261205.md
+docs/federation/REPO_TOPOLOGY.md
+docs/research/KNOWLEDGE_GAPS_PAIN_POINTS_20261204.md
 SOVEREIGN_MANDATES.md
 AGENTS.md
 .gitignore

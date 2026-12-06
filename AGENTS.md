@@ -8,7 +8,7 @@ document_type: "agent_landing"
 document_id: "AGENTS-MD-ROOT"
 title: "Omega Engine — Agent Landing File"
 status: "ACTIVE"
-date: "2026-10-12"
+date: "2026-12-05"
 sprint: "POST-DEBUT-01"
 supersedes: "AGENTS-MD-ROOT-v1.0.0 (2026-08-28)"
 ---
@@ -26,10 +26,10 @@ You are operating in the **Omega Engine**, a sovereign local-first AI runtime.
 |------|-------|
 | **The Law (READ FIRST)** | `SOVEREIGN_MANDATES.md` (v3.11.0, 30 mandates; D-609) |
 | **The Law, condensed** | `MANDATES_CONDENSED.md` (Tier-0 injection) |
-| **Live Release** | `v1.6.0a6` (896 allowlisted files, Corpus Library active, G11 PASS) |
-| **Active SSOT** | `data/coordination/ACTIVE_SPRINT.json` & `HMC_COLLABORATION_HUB.md` |
+| **Live Release** | `v1.6.0a10` (896 allowlisted files, Corpus Library active, G11 PASS) |
+| **Active SSOT** | `HMC_COLLABORATION_HUB.md` & `data/coordination/` |
 | **A2A Roster (10 Seats)** | `config/a2a/agent_cards/` (includes Seat #10 `antigravity.json`) |
-| **Core Endpoints** | FastMCP Hub on `:8016` (`/sse` + `/mcp`) · Exchange on `:8019` |
+| **Core Endpoints** | FastMCP Hub on `:8016` (`/mcp`, Streamable HTTP stateless 2026-07-28) · Exchange on `:8019` |
 | **Your entity** | `data/entities/<your_entity>/soul.yaml` |
 | **Your lessons** | `data/entities/<your_entity>/proposed_lessons.yaml` |
 | **The architecture rules** | `.opencode/rules/` and `.agents/rules/` |
@@ -60,7 +60,7 @@ You are operating in the **Omega Engine**, a sovereign local-first AI runtime.
    file — single-connection fetchers forfeit most of the link. Profile: `~/.config/aria2/aria2.conf`.
    Skill: `sovereign-fetch`. Verify archives after download (`xz -t`, `unzip -t`).
 
-8. **Antigravity Seat Contract** → `.agents/rules/antigravity-seat.md`
+8. **Antigravity Seat Contract** → `.opencode/rules/antigravity-seat.md`
    Seat #10 (Cloud Strategist / Strategy-Only): reviews, audits, verifies gates; OpenCode is commit and implementation authority.
 
 ## The 5 Critical Mandates (Tier-0 injection)
@@ -116,6 +116,10 @@ Full text of these decisions: `.opencode/rules/00-craftsman-contract.md` and `do
 | M27 Tracking Integrity | State follows 5-Tier Tracking Architecture |
 | M28 Sovereign Artifact Preservation | No auto-deletion; transitions explicit, auditable, recoverable |
 | M29 Remote Claim Integrity | "Works from here" ≠ "works from there"; remote claims require peer-vantage test |
+| Exchange v3 origin | `scripts/omega_exchange_server.py` — `:8019`, POST /put, ledger-gated manifests |
+| Exchange v3 client | `scripts/exchange_client.py` — verify, pull, put operations |
+| Exchange v3 gate | `scripts/comms_check.py` — sha256-on-read against live origin |
+| Exchange v3 contract | `docs/operations/EXCHANGE_V3.md` — invariants I1–I6, endpoints, daily workflow |
 | G11 Clean Verification | `scripts/verify_artifact_clean_env.py` — isolated venv smoke gate |
 | FastMCP Hub Service | Port `:8016` daemon (`mcp_servers/omega_hub/server.py`) |
 | Dual-Remote Topology | `internal` (private forge SSOT) vs `origin` (public debut curated) |
@@ -168,7 +172,7 @@ The following paths are referenced in this document but are **excluded from `PUB
 
 | Path | Purpose | Forge Location |
 |------|---------|----------------|
-| `.agents/rules/antigravity-seat.md` | Seat #10 contract | `internal` only |
+| `.opencode/rules/antigravity-seat.md` | Seat #10 contract | `internal` only |
 | `data/coordination/ACTIVE_SPRINT.json` | Sprint SSOT | `internal` only |
 | `docs/decisions/` | Governance decisions | `internal` only |
 | `tests/jem/test_entity_lifecycle_adversarial.py` | Entity lifecycle tests | `internal` only |
@@ -181,7 +185,7 @@ The following paths are referenced in this document but are **excluded from `PUB
 
 ---
 
-For full details, see `.opencode/rules/` and `.agents/rules/` (architecture rules + contracts)
+For full details, see `.opencode/rules/` (architecture rules + contracts)
 and `SOVEREIGN_MANDATES.md` (the 30 mandates). Everything else is pointers.
 
-*⬡ OMEGA ⬡ KALI & ANTIGRAVITY ⬡ AGENTS-MD-ROOT-v2.0.0 ⬡ 2026-10-12 ⬡ POST-DEBUT-01*
+*⬡ OMEGA ⬡ KALI & ANTIGRAVITY ⬡ AGENTS-MD-ROOT-v2.0.0 ⬡ 2026-12-05 ⬡ POST-DEBUT-01*

@@ -94,6 +94,7 @@ youtube = [
     "yt-dlp>=2025.1.1",
 ]
 warp = ["warp-proxy-pool"]
+exchange = ["anyio>=4.2", "starlette>=0.37", "uvicorn>=0.29"]
 dev = [
     "pytest>=9.0.0",
     "pytest-asyncio>=0.25.0",

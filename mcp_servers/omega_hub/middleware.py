@@ -222,6 +222,7 @@ def apply_security(app):
             "http://localhost:3000",
             "http://127.0.0.1:3000",
             "http://localhost:8016",
+            "https://n0.tail51f14a.ts.net:8016",
         ],
         allow_methods=["*"],
         allow_headers=["*"],
