@@ -709,3 +709,26 @@ ab7f7816bcedebfd15c96d764a6333f6b4375daa:docs/strategy/teacher_pipeline/NEMOTON_
 4adf57c03be1804b821c86bb1b72b15dd4d1151f:docs/specs/qdrant_headroom/headroom_middleware/10_VERIFICATION_TESTS.md:generic-api-key:558
 4adf57c03be1804b821c86bb1b72b15dd4d1151f:docs/sprints/f821-remediation/AGENT_EXECUTION_PLAN.md:generic-api-key:2
 4adf57c03be1804b821c86bb1b72b15dd4d1151f:docs/strategy/teacher_pipeline/NEMOTON_TEACHER_PIPELINE_SPEC.md:generic-api-key:2
+
+# [D-628] Pre-existing origin/main findings surfaced by PR #1 CI — not from Exchange v3.
+# WHY: synthetic test string "REDACTED" in PII masker test fixture, never a real secret
+0d282b1456829079547aed6cb98a8abb0eabdb88:tests/test_pii_masker.py:generic-api-key:72
+# WHY: synthetic test string "REDACTED" in sandbox test fixture, never a real secret
+0d282b1456829079547aed6cb98a8abb0eabdb88:tests/test_sandbox.py:generic-api-key:263
+# WHY: AP Token header in session docs, internal identifier not a credential
+624bc803814e603c8f41d362d9846ab286cd720a:docs/great-agent-responses/session-ses_ff78.md:generic-api-key:7178
+# [D-628] Same findings on local clone SHAs (history differs from CI; gitleaksignore is SHA-specific).
+# WHY: synthetic test string "REDACTED" in PII masker test fixture, never a real secret
+a054654ec3fcc64c0315ca97b7bf73e55bb60880:tests/test_pii_masker.py:generic-api-key:72
+# WHY: synthetic test string "REDACTED" in sandbox test fixture, never a real secret
+a054654ec3fcc64c0315ca97b7bf73e55bb60880:tests/test_sandbox.py:generic-api-key:263
+# WHY: synthetic test string "REDACTED" in PII masker test fixture, never a real secret
+cef21ffb792719deb72de066388b3d84582f6489:tests/test_pii_masker.py:generic-api-key:72
+# WHY: synthetic test string "REDACTED" in sandbox test fixture, never a real secret
+cef21ffb792719deb72de066388b3d84582f6489:tests/test_sandbox.py:generic-api-key:263
+# WHY: AP Token header in session docs, internal identifier not a credential
+cef21ffb792719deb72de066388b3d84582f6489:docs/great-agent-responses/session-ses_ff78.md:generic-api-key:7178
+# WHY: synthetic test string "REDACTED" in PII masker test fixture, never a real secret
+0155c62454287c928cf8cfcc20da048d2ac4d1f2:tests/test_pii_masker.py:generic-api-key:72
+# WHY: synthetic test string "REDACTED" in sandbox test fixture, never a real secret
+0155c62454287c928cf8cfcc20da048d2ac4d1f2:tests/test_sandbox.py:generic-api-key:263

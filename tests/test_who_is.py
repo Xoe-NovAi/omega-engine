@@ -202,6 +202,8 @@ def test_generated_registry_carries_a_loud_banner():
     """A stale answer that LOOKS authoritative is the defect. The artifact must
     say so at the top, not in a footnote."""
     f = REPO / "data" / "coordination" / "EXPERT_SESSION_REGISTRY.md"
+    if not f.is_file():
+        pytest.skip("EXPERT_SESSION_REGISTRY.md is internal-only (not in PUBLIC_ALLOWLIST.txt)")
     head = f.read_text()[:1400]
     assert "DO NOT PAGE PEER EIS IDs FROM THIS FILE" in head
     assert "who_is" in head, "the banner must point at the replacement"
@@ -217,7 +219,10 @@ def test_makali_soul_does_not_appoint_the_registry_a_living_source():
     """An AGENT PROMPT is the most dangerous consumer: it is what made an agent
     trust the file in the first place."""
     import yaml
-    soul = yaml.safe_load((REPO / "data" / "entities" / "makali" / "soul.yaml").read_text())
+    soul_path = REPO / "data" / "entities" / "makali" / "soul.yaml"
+    if not soul_path.is_file():
+        pytest.skip("data/entities/makali/soul.yaml is internal-only (not in PUBLIC_ALLOWLIST.txt)")
+    soul = yaml.safe_load(soul_path.read_text())
     blob = yaml.safe_dump(soul)
     line = next(l for l in blob.splitlines() if "Living Registries" in l)
     assert "EXPERT_SESSION_REGISTRY.md" not in line, (

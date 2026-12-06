@@ -48,18 +48,21 @@ def make_registry_and_loader(wads_dir):
 # ── soul_render tests ──────────────────────────────────────────────────
 
 def test_soul_render_discover():
-    """soul_render --all discovers all entities in arcana_novai WAD."""
+    """soul_render --all discovers all entities in active WADs."""
     result = subprocess.run(
         [PYTHON, str(REPO / "scripts" / "soul_render.py"), "--all"],
         capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO / "src")},
     )
     assert result.returncode == 0
-    assert "avgn" in result.stdout
+    if (REPO / "config" / "wads" / "arcana_novai").is_dir():
+        assert "avgn" in result.stdout
     assert "kali" in result.stdout
 
 
 def test_soul_render_identity_schema():
     """soul_render produces valid output for ANAi identity: schema."""
+    if not (REPO / "config" / "wads" / "arcana_novai").is_dir():
+        pytest.skip("arcana_novai WAD is internal-only (not in PUBLIC_ALLOWLIST.txt)")
     result = subprocess.run(
         [PYTHON, str(REPO / "scripts" / "soul_render.py"), "avgn"],
         capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO / "src")},
@@ -72,6 +75,8 @@ def test_soul_render_identity_schema():
 
 def test_soul_render_entity_schema():
     """soul_render produces valid output for Researcher entity: schema."""
+    if not (REPO / "config" / "wads" / "arcana_novai").is_dir():
+        pytest.skip("arcana_novai WAD is internal-only (not in PUBLIC_ALLOWLIST.txt)")
     result = subprocess.run(
         [PYTHON, str(REPO / "scripts" / "soul_render.py"), "researcher_humboldt"],
         capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO / "src")},
