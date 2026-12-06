@@ -1465,6 +1465,9 @@ async def hivemind_handoff(
     scope: str = "default",
     limit: Optional[int] = None,
     source_instance: Optional[str] = None,
+    payload_ref: Optional[str] = None,
+    payload_sha256: Optional[str] = None,
+    payload_bytes: Optional[int] = None,
 ) -> str:
     """Unified handoff management — replaces 7 fragmented tools.
     
@@ -1526,6 +1529,9 @@ async def hivemind_handoff(
         scope: list only. "default" filters by target_entity; "all" is a DEPRECATED,
                LOGGED opt-in with removal date 2026-12-31.
         limit: Optional cap on inbox entries
+        payload_ref: Optional Exchange payload reference URI/path (for submit)
+        payload_sha256: Optional SHA256 hex digest of referenced payload (for submit)
+        payload_bytes: Optional byte size of referenced payload (for submit)
         
     Returns:
         JSON string with operation result.
@@ -1588,6 +1594,9 @@ async def hivemind_handoff(
                 source_session_id=session_id or "",
                 source_hardware="",
                 sender_verified=bool(session_id),
+                payload_ref=payload_ref or "",
+                payload_sha256=payload_sha256 or "",
+                payload_bytes=payload_bytes if payload_bytes is not None else 0,
             )
             # Legacy-compat keys so the legacy queue (accept/get/list by
             # packet_id direct path) keeps working, and so no legacy field
@@ -1613,7 +1622,8 @@ async def hivemind_handoff(
             if not ok:
                 return json.dumps({"error": f"envelope failed verification: {why}"})
             packet = envelope
-            path = HANDOFF_PENDING / f"{packet_id}.json"
+            store.ensure_layout()
+            path = store.pending / f"{packet_id}.json"
 
             def _write():
                 fe.write_atomic(path, json.dumps(packet, indent=2, sort_keys=True))
@@ -1760,26 +1770,82 @@ async def hivemind_handoff(
                 with open(path) as f:
                     return json.load(f)
             packet = await anyio.to_thread.run_sync(_read)
+            store = _federation_store()
+            journal_receipts = store._parse_receipt_journal(store._receipt_path_for(path))
+            if journal_receipts:
+                merged_rb = dict(packet.get("read_by") or {})
+                for k, v in journal_receipts.items():
+                    if not k.startswith("_") and k not in merged_rb:
+                        merged_rb[k] = v
+                packet["read_by"] = merged_rb
             return json.dumps(packet, indent=2)
         
         elif action == "archive":
             if not packet_ids:
                 return json.dumps({"error": "archive requires packet_ids list"})
+            from .. import federation_envelope as fe
+            from .. import state as _state
+
+            base = _state.HANDOFF_BASE
+            search_dirs = [
+                base / "completed",
+                base / "stale",
+                base / "active",
+                base / "pending",
+            ]
+            archive_dir = base / "archive"
+            archive_dir.mkdir(parents=True, exist_ok=True)
+
+            def _find_for_archive(pid: str) -> Optional[Path]:
+                if "/" not in pid and "\\" not in pid and ".." not in pid:
+                    for qdir in search_dirs:
+                        direct = qdir / f"{pid}.json"
+                        if direct.is_file():
+                            return direct
+                for qdir in search_dirs:
+                    if not qdir.is_dir():
+                        continue
+                    for p in sorted(qdir.glob("*.json")):
+                        try:
+                            data = json.loads(p.read_text())
+                        except (OSError, ValueError):
+                            continue
+                        if data.get("handoff_id") == pid or data.get("packet_id") == pid:
+                            return p
+                return None
+
             archived = 0
+            archived_ids: List[str] = []
+            not_found: List[str] = []
             for pid in packet_ids:
-                src = HANDOFF_COMPLETED / f"{pid}.json"
-                if src.exists():
-                    dst = HANDOFF_ARCHIVE / f"{pid}.json"
-                    def _move():
-                        with open(dst, "w") as f:
-                            fcntl.flock(f, fcntl.LOCK_EX)
-                            json.dump(json.loads(src.read_text()), f, indent=2)
-                            fcntl.flock(f, fcntl.LOCK_UN)
-                        src.unlink()
+                src = _find_for_archive(pid)
+                if src is not None and src.exists():
+                    dst = archive_dir / src.name
+                    journal_src = src.with_name(f"{src.stem}.receipts.jsonl")
+                    journal_dst = archive_dir / journal_src.name
+
+                    def _move(s: Path = src, d: Path = dst,
+                              js: Path = journal_src, jd: Path = journal_dst):
+                        fe.write_atomic(d, s.read_text())
+                        s.unlink()
+                        if js.is_file():
+                            fe.write_atomic(jd, js.read_text())
+                            js.unlink()
+
                     await anyio.to_thread.run_sync(_move)
                     handoff_index_move(pid, "archive")
+                    if src.stem != pid:
+                        handoff_index_move(src.stem, "archive")
                     archived += 1
-            return json.dumps({"status": "archived", "count": archived})
+                    archived_ids.append(pid)
+                else:
+                    not_found.append(pid)
+            return json.dumps({
+                "status": "archived",
+                "count": archived,
+                "archived_ids": archived_ids,
+                "not_found": not_found,
+            })
     
     except Exception as e:
         logger.warning("hivemind_handoff %s failed: %s", action, e)

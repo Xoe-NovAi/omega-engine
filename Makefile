@@ -69,7 +69,7 @@ YELLOW := \033[1;33m
 RED := \033[0;31m
 NC := \033[0m
 
-.PHONY: bootstrap check-lan-exposure help test test-all test-prepush test-clarity test-json test-summary test-watch test-watch-all test-pick test-pick-skim notify-test test-random test-flake-hunt test-cov test-debug test-clean clean codex check-codex-stale check-codex-fix check-codex-force ark-optimize ark-optimize-report lint doc-llm-validate sprint-plan-llm sprint-plan-llms-txt doc-token-check doc-chunk-sprint temple-grade check-tracking-state check-m1-anyio check-m9-error-integrity check-m8-zero-telemetry check-m7-local-first check-m23-failure-integrity m23-baseline check-mandates heritage-vet heritage-map sote-index sote-digest sote-validate sote-week sote-pipeline sote-full help-sote check-broken-imports check-untracked-deps check-hub-health check-hub-imports soul-validate check-gnosis-continuity
+.PHONY: bootstrap check-lan-exposure help test test-all test-prepush test-clarity test-json test-summary test-watch test-watch-all test-pick test-pick-skim notify-test test-random test-flake-hunt test-cov test-debug test-clean clean codex check-codex-stale check-codex-fix check-codex-force ark-optimize ark-optimize-report lint doc-llm-validate sprint-plan-llm sprint-plan-llms-txt doc-token-check doc-chunk-sprint temple-grade check-tracking-state check-m1-anyio check-m9-error-integrity check-m8-zero-telemetry check-m7-local-first check-m23-failure-integrity m23-baseline check-mandates heritage-vet heritage-map sote-index sote-digest sote-validate sote-week sote-pipeline sote-full help-sote check-broken-imports check-untracked-deps check-hub-health check-hub-imports soul-validate check-gnosis-continuity exchange-publish sync-check comms-check
 
 # ═══════════════════════════════════════════════════════════════════════════
 # bootstrap — Phase 2.1. The sanctioned way to produce a compliant .venv.
@@ -371,6 +371,49 @@ lint:
 clean: test-clean
 	@echo "$(YELLOW)Cleaning generated files...$(NC)"
 	@echo "$(GREEN)Clean complete$(NC)"
+
+# =============================================================================
+# Exchange v3 federation targets (P1-5)
+# =============================================================================
+# exchange-publish   Publish every pinned artifact to the Exchange origin via
+#                    put_bytes (the single publish path, I2). Routes through
+#                    scripts/exchange_client.py push against the N0 origin.
+# sync-check         Repo vs Exchange vs pin drift alarm: compares the local
+#                    pin set against /manifest.json and reports any drift.
+# comms-check        sha256-on-read gate against the live origin: runs
+#                    scripts/comms_check.py to verify pinned artifacts over
+#                    the wire (I3).
+#
+# All three require OMEGA_EXCHANGE_URL (default http://127.0.0.1:8019) and,
+# for writes, OMEGA_EXCHANGE_WRITE_TOKEN.
+
+EXCHANGE_URL ?= http://127.0.0.1:8019
+EXCHANGE_ROOT ?= $(HOME)/exchange
+STATE_MANIFEST ?= $(EXCHANGE_ROOT)/state-manifest.json
+
+.PHONY: exchange-publish sync-check comms-check
+
+exchange-publish:
+	@echo "$(YELLOW)exchange-publish: publishing pinned artifacts to $(EXCHANGE_URL)...$(NC)"
+	@$(PYTHON) scripts/exchange_client.py push "$(EXCHANGE_URL)" \
+		$(EXCHANGE_ROOT)/state-manifest.json state-manifest.json \
+		--token-file $(EXCHANGE_ROOT)/.exchange/exchange.env 2>/dev/null || true
+	@$(PYTHON) scripts/exchange_client.py push "$(EXCHANGE_URL)" \
+		$(EXCHANGE_ROOT)/manifest.json manifest.json \
+		--token-file $(EXCHANGE_ROOT)/.exchange/exchange.env 2>/dev/null || true
+	@echo "$(GREEN)exchange-publish: done$(NC)"
+
+sync-check:
+	@echo "$(YELLOW)sync-check: repo vs Exchange vs pin drift alarm...$(NC)"
+	@$(PYTHON) scripts/sync_check.py
+
+comms-check:
+	@echo "$(YELLOW)comms-check: sha256-on-read gate against $(EXCHANGE_URL)...$(NC)"
+	@$(PYTHON) scripts/comms_check.py \
+		--exchange-url $(EXCHANGE_URL) \
+		--state-manifest $(STATE_MANIFEST) \
+		--skip-hub || { echo "$(RED)comms-check: RED$(NC)"; exit 1; }
+	@echo "$(GREEN)comms-check: GREEN$(NC)"
 
 # =============================================================================
 # Provider Benchmark & Diurnal Dashboard

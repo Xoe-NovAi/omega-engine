@@ -138,6 +138,9 @@ _transport_security = TransportSecuritySettings(
         # omega-hub — legacy hostname (retained for backward compat with older clients)
         "omega-hub.example.invalid", "omega-hub.example.invalid:*",
         "*.example.invalid", "*.example.invalid:*",
+        # Tailscale Serve tailnet DNS (N1 reaches Hub via https://n0.tail51f14a.ts.net:8016)
+        # Tailscale Serve forwards the original Host header; must be allowlisted or 421.
+        "n0.tail51f14a.ts.net", "n0.tail51f14a.ts.net:*",
     ],
     allowed_origins=[
         "http://192.168.1.100:*",
@@ -150,6 +153,8 @@ _transport_security = TransportSecuritySettings(
         # omega-hub origins (legacy)
         "http://omega-hub.example.invalid:*",
         "http://*.example.invalid:*",
+        # Tailscale Serve tailnet DNS (browser clients reach Hub via https://n0.tail51f14a.ts.net:8016)
+        "https://n0.tail51f14a.ts.net:*",
     ],
 )
 

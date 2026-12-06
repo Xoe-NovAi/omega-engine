@@ -29,13 +29,28 @@ that returns one error record.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
 from . import federation_envelope as fe
+
+_PACKET_LOCKS_GUARD = threading.Lock()
+_PACKET_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _get_packet_lock(path: Path) -> threading.Lock:
+    key = str(path.resolve())
+    with _PACKET_LOCKS_GUARD:
+        lock = _PACKET_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _PACKET_LOCKS[key] = lock
+        return lock
 
 # ── receipt journal (P0 FIX 2) ────────────────────────────────────────────
 #
@@ -474,25 +489,26 @@ class FederationStore:
 
     def record_read_receipt(self, packet_id: str, reader_key: str,
                             action: str = "read") -> dict | None:
-        """Append one read receipt to the packet's sidecar journal.
+        """Record a read receipt in both the sidecar journal and the packet on disk.
 
-        Returns the envelope (loaded from disk, NEVER mutated) so the caller
-        can echo what was read. Returns None when no packet matches
-        `packet_id` — the caller turns that into `not_found`, never into a
-        delivery to some other packet (M23).
+        Returns the envelope (normalized) so the caller can echo what was read.
+        Returns None when no packet matches `packet_id` — the caller turns that
+        into `not_found`, never into a delivery to some other packet (M23).
 
-        Write path: O_APPEND single-line write (~120 bytes, atomic on local
-        ext4 under PIPE_BUF — no lock on the append path) + fsync on the fd.
-        A write failure RAISES (RuntimeError) — never swallowed, never a soft
-        `invalid_request`. Works on legacy packets (packet_id only, no
-        handoff_id, no body_sha256) that `submit()` would refuse.
+        Write path:
+        1. O_APPEND single-line write to `{stem}.receipts.jsonl` + fsync.
+        2. Locked read-modify-write of the packet `.json` on disk to persist
+           `read_by[reader_key]` and append a `state_history` event (without
+           mutating `status` or `decided_by` — reading is not deciding).
+        A write failure RAISES (RuntimeError) — never swallowed (M23).
         """
         found = self._find_by_any_id_path(packet_id)
         if found is None:
             return None
+        now = fe.utc_stamp()
         journal = self._receipt_path_for(found)
         record = {"reader": reader_key, "action": action,
-                  "at": fe.utc_stamp(), "handoff_id": packet_id}
+                  "at": now, "handoff_id": packet_id}
         line = (json.dumps(record, sort_keys=True, separators=(",", ":"))
                 + "\n").encode("utf-8")
         try:
@@ -519,12 +535,43 @@ class FederationStore:
                 f"receipt journal append failed for {packet_id}: {exc}") from exc
         finally:
             os.close(fd)
-        # Normalised for the same reason `query` normalises: `read` returns the
-        # record itself, so a legacy packet would otherwise reach the receiving
-        # agent with 23 keys missing while `inbox` showed them filled. Two
-        # projections of ONE primitive must not disagree about its shape.
-        loaded = self._load(found)
-        return fe.normalize_envelope(loaded) if loaded is not None else None
+
+        # Persist read_by and state_history onto the packet JSON on disk under
+        # per-packet thread + advisory flock so concurrent readers never clobber
+        # each other's entries.
+        lock_path = found.with_name(f".{found.stem}.lock")
+        with _get_packet_lock(found):
+            lock_fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX)
+                raw = json.loads(found.read_text())
+                read_by = dict(raw.get("read_by") or {})
+                read_by[reader_key] = {"at": now, "action": action}
+                raw["read_by"] = read_by
+                history = list(raw.get("state_history") or [])
+                history.append({
+                    "at": now,
+                    "status": raw.get("status", "pending"),
+                    "by": reader_key,
+                    "event": action,
+                })
+                raw["state_history"] = history
+                if "last_event_at_utc" in raw or fe.envelope_is_full(raw):
+                    raw["last_event_at_utc"] = now
+                if raw.get("body_sha256"):
+                    raw["body_sha256"] = fe.body_sha256(raw)
+                fe.write_atomic(found, json.dumps(raw, indent=2, sort_keys=True))
+            except (OSError, ValueError) as exc:
+                raise RuntimeError(
+                    f"packet read_by persist failed for {packet_id}: {exc}"
+                ) from exc
+            finally:
+                try:
+                    fcntl.flock(lock_fd, fcntl.LOCK_UN)
+                finally:
+                    os.close(lock_fd)
+
+        return fe.normalize_envelope(raw)
 
     @staticmethod
     def _parse_receipt_journal(journal: Path) -> dict:

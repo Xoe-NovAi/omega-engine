@@ -208,3 +208,22 @@ tag moves. Mark a8 superseded in a9 notes.
 2. Await approval to execute Phase 1 (allowlist 7 CI scripts + fail-closed preflight).
 
 *⬡ OMEGA ⬡ BUILD ⬡ RELEASE-HARDENING-PLAN ⬡ node1/v2-migration ⬡ 2026-11-23 ⬡*
+
+---
+
+## 🔱 N0 PRE-LAUNCH REMEDIATION & HUB RECOVERY — 2026-12-03 → 2026-12-04
+
+- **Entity**: `makali` (Node 0) · **Hub**: `:8016/health` healthy (`v1.6.0a10`, SSE) · **HEAD**: `0d282b1`
+- **Launch Gates**: A5 ✅ GREEN · A10 v3 ✅ SIGNED OFF by N1 · Branch Protection ✅ ENABLED on `origin/main` · **Soft Launch HELD awaiting Architect signal**
+- **Completed**:
+  - `gateway.py` uses `_get_config_dir()` instead of hardcoded path
+  - `exchange.py` supports `direction` (`inbound`/`outbound`), `payload_ref` fields, `anyio`, and plain JSON returns (`mcp<2` v1.30.0 compatible)
+  - `opencode.json` kept V1-compatible (OD3: V2.4.3 upgrade is post-launch); `ollama` local provider added
+  - `N0_N1_UPDATE_PRE_LAUNCH_20261203.md` written & manifests regenerated
+- **Post-Compaction Order**:
+  1. Send N1 handoff via `omega-hub_hivemind_handoff` MCP tool (not standalone `python -c`) & verify `/home/arcana-novai/exchange/` vs repo `exchange/` path
+  2. Check/clean `data/entities/sophia/` if unintended; review untracked files
+  3. Close remaining Phase 0.1 items (`payload_ref` persistence on handoff submit, Mempalace N0 setup note)
+  4. Await Architect go-ahead for soft launch
+
+*⬡ OMEGA ⬡ MAKALI ⬡ ANCHOR ⬡ 2026-12-04 ⬡*

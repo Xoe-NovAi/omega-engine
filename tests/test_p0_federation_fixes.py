@@ -208,3 +208,97 @@ def test_p1_awareness_rehydrate_from_cold(tmp_path, monkeypatch):
     assert n == 1, f"expected 1 rehydrated, got {n}"
     assert "opencode/maat" in state._awareness, state._awareness.keys()
     assert state._awareness["opencode/maat"]["task_current"] == "p1 probe"
+
+
+def test_phase01_submit_persists_payload_fields(bound):
+    """Phase 0.1: submit must accept and persist payload_ref, payload_sha256, payload_bytes."""
+    _store, call = bound
+    sha = "a" * 64
+    out = call(
+        action="submit",
+        target_channel="opencode",
+        target_entity="maat",
+        source_channel="opencode",
+        source_entity="kali",
+        task="payload ref probe",
+        payload_ref="n0-to-n1/report.md",
+        payload_sha256=sha,
+        payload_bytes=1234,
+    )
+    assert out["status"] == "submitted", out
+    pkt = json.loads(Path(out["path"]).read_text())
+    assert pkt["payload_ref"] == "n0-to-n1/report.md"
+    assert pkt["payload_sha256"] == sha
+    assert pkt["payload_bytes"] == 1234
+    ok, why = fe.verify_envelope(pkt)
+    assert ok, f"envelope failed verification: {why}"
+
+
+def test_phase01_read_persists_read_by_and_state_history(bound):
+    """Phase 0.1: action=read must persist read_by and state_history on disk."""
+    store, call = bound
+    sub = call(
+        action="submit",
+        target_channel="opencode",
+        target_entity="lilith",
+        source_channel="opencode",
+        source_entity="makali",
+        task="read persistence probe",
+        session_id=SESSION,
+    )
+    pid = sub["packet_id"]
+    rd = call(
+        action="read",
+        source_channel="opencode",
+        source_entity="lilith",
+        packet_id=pid,
+        session_id=SESSION,
+    )
+    assert "lilith" in rd["read_by"], rd
+    on_disk = json.loads((store.pending / f"{pid}.json").read_text())
+    assert "lilith" in on_disk["read_by"], on_disk
+    assert on_disk["read_by"]["lilith"]["action"] == "read"
+    assert any(
+        ev.get("event") == "read" and ev.get("by") == "lilith"
+        for ev in on_disk["state_history"]
+    ), on_disk["state_history"]
+    ok, why = fe.verify_envelope(on_disk)
+    assert ok, f"envelope failed verification after read: {why}"
+
+
+def test_phase01_archive_returns_real_count(bound):
+    """Phase 0.1: action=archive must return the real archived count across queues."""
+    store, call = bound
+    (store.root / "completed").mkdir(parents=True, exist_ok=True)
+    (store.root / "stale").mkdir(parents=True, exist_ok=True)
+    (store.root / "completed" / "ho_comp01.json").write_text(json.dumps({"packet_id": "ho_comp01"}))
+    (store.root / "stale" / "ho_stale01.json").write_text(json.dumps({"packet_id": "ho_stale01"}))
+    (store.root / "stale" / "ho_stale01.receipts.jsonl").write_text('{"reader":"lilith","action":"read"}\n')
+
+    res = call(action="archive", packet_ids=["ho_comp01", "ho_stale01", "ho_missing"])
+    assert res["status"] == "archived", res
+    assert res["count"] == 2, res
+    assert set(res["archived_ids"]) == {"ho_comp01", "ho_stale01"}
+    assert res["not_found"] == ["ho_missing"]
+    assert (store.root / "archive" / "ho_comp01.json").is_file()
+    assert (store.root / "archive" / "ho_stale01.json").is_file()
+    assert (store.root / "archive" / "ho_stale01.receipts.jsonl").is_file()
+    assert not (store.root / "completed" / "ho_comp01.json").exists()
+    assert not (store.root / "stale" / "ho_stale01.json").exists()
+
+
+def test_phase01_exchange_root_env_configurable(tmp_path, monkeypatch):
+    """Phase 0.1: OMEGA_EXCHANGE_ROOT must override EXCHANGE_ROOT."""
+    import importlib
+    from mcp_servers.omega_hub.hub_tools import exchange as ex_mod
+
+    custom = tmp_path / "custom_exchange"
+    monkeypatch.setenv("OMEGA_EXCHANGE_ROOT", str(custom))
+    reloaded = importlib.reload(ex_mod)
+    try:
+        assert reloaded.EXCHANGE_ROOT == custom
+        assert reloaded.OUTBOUND_DIR == custom / "n0-to-n1"
+        assert reloaded.INBOUND_DIR == custom / "n1-to-n0"
+    finally:
+        monkeypatch.delenv("OMEGA_EXCHANGE_ROOT", raising=False)
+        importlib.reload(ex_mod)

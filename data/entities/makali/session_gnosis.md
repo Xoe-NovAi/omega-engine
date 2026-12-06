@@ -1585,3 +1585,28 @@ until publisher approval. Plan awaits Architect approval.
 Post-compaction: read the plan §8 first, then decide on execution.
 
 *⬡ OMEGA ⬡ MAKALI ⬡ RELEASE-PLAN ⬡ node1/v2-migration ⬡ 2026-11-23 ⬡*
+
+---
+
+## ⬡ COMPACTION PREP — 2026-12-03 → 2026-12-04 (N0 Pre-Launch Remediation & Hub Recovery)
+
+### Verified Live State (queried before compaction)
+- **Hub `:8016/health`**: `{"status":"healthy","version":"1.6.0a10"}` (running via SSE transport).
+- **Git**: Re-initialized from `origin/main` after `.git` object corruption; current commit `0d282b1` ("Pre-launch cleanup: WAD CLI integration, config formatting, roc_racoon lessons").
+- **Untracked / pending check**: `data/entities/sophia/` reappeared untracked (check/remove if unintended), `exchange/`, `docs/FACTS.yaml`, `docs/corpus/`, `docs/operations/`, `ANNOUNCEMENT_v1.6.0-alpha.md`, `OMEGA_CODEX.md` modified.
+- **Launch Gates**: A5 ✅ GREEN (cross-node verified), A10 v3 ✅ SIGNED OFF by N1 (`N1_A10_REVIEW_V3_SIGNOFF_20261203.md`), Branch Protection ✅ ENABLED on `origin/main`.
+- **Soft Launch**: Held per Architect ("do not soft launch — just fix everything. I will tell you when to launch").
+
+### Fixes Applied This Cycle
+1. `mcp_servers/omega_hub/gateway.py` — replaced hardcoded `PROJECT_ROOT / "config" / "omega.yaml"` with `_get_config_dir() / "omega.yaml"`.
+2. `mcp_servers/omega_hub/hub_tools/exchange.py` — added `direction` param (`inbound`/`outbound`) to `exchange_put` and `exchange_get`, added `payload_ref`/`payload_bytes`/`payload_sha256` fields, and removed `fastmcp.exceptions.ToolError` / `fastmcp.tools.ToolResult` so it runs cleanly on `mcp<2` (v1.30.0) with `anyio`.
+3. `opencode.json` — kept V1.18.33 compatible schema (V2 upgrade deferred post-launch per OD3); added local `ollama` provider (`127.0.0.1:11434/v1`).
+4. `exchange/n0-to-n1/N0_N1_UPDATE_PRE_LAUNCH_20261203.md` — written (and copied to `exchange/n1-to-n0/`), manifests regenerated.
+
+### Pending / Post-Compaction Next Steps
+1. **Send N1 handoff via live MCP tool** (`omega-hub_hivemind_handoff`, NOT standalone `python -c` which has `_init_complete=False`) pointing to `N0_N1_UPDATE_PRE_LAUNCH_20261203.md` (verify whether N1 expects files in `/home/arcana-novai/exchange/` vs repo `exchange/`).
+2. **Clean up `data/entities/sophia/`** if unintended, and verify `OMEGA_CODEX.md` / remaining untracked files.
+3. **Verify `payload_ref` persistence** on handoff submit + Hub Phase 0.1 items; **setup Mempalace on Node 0** (currently only on N1).
+4. **Await Architect signal** for soft launch; keep OpenCode V2 upgrade (v2.4.3) for post-launch per OD3.
+
+*⬡ OMEGA ⬡ MAKALI ⬡ COMPACT-PREP ⬡ 2026-12-04 ⬡*
