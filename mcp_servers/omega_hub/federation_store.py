@@ -545,6 +545,9 @@ class FederationStore:
             try:
                 fcntl.flock(lock_fd, fcntl.LOCK_EX)
                 raw = json.loads(found.read_text())
+                read_by = dict(raw.get("read_by") or {})
+                read_by[reader_key] = {"at": now, "action": action}
+                raw["read_by"] = read_by
                 history = list(raw.get("state_history") or [])
                 history.append({
                     "at": now,

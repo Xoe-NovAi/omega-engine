@@ -290,6 +290,10 @@ def test_phase01_archive_returns_real_count(bound):
 def test_phase01_exchange_root_env_configurable(tmp_path, monkeypatch):
     """Phase 0.1: OMEGA_EXCHANGE_ROOT must override EXCHANGE_ROOT."""
     import importlib
+    legacy_exchange = REPO / "mcp_servers" / "omega_hub" / "hub_tools" / "exchange.py"
+    if not legacy_exchange.is_file():
+        pytest.skip("legacy exchange.py is internal-only (removed from public tree)")
+    import importlib
     from mcp_servers.omega_hub.hub_tools import exchange as ex_mod
 
     custom = tmp_path / "custom_exchange"
