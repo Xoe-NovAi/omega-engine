@@ -99,7 +99,11 @@ jobs:
 
       - name: Heritage Vetting (Mandate 14)
         run: |
-          make heritage-vet
+          if [ -f data/entities/doom_guy/knowledge/HERITAGE_VET_LOG.md ]; then
+            make heritage-vet
+          else
+            echo "ℹ️ HERITAGE_VET_LOG.md is internal-only (not in PUBLIC_ALLOWLIST.txt); skipping on public tree"
+          fi
 
       - name: Lint check (non-blocking)
         continue-on-error: true
