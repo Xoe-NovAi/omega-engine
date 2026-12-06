@@ -5,6 +5,30 @@ SPDX-License-Identifier: Apache-2.0
 
 # 🔱 Omega Engine — Changelog
 
+## [v1.6.0a11] - 2026-12-05
+
+Exchange v3 sovereign data plane, Hub Tailscale Host/CORS hardening, and
+co-signed dual-remote repository topology (`v1.3`).
+
+### Added
+- **Exchange v3 (`:8019`)** — ledger-gated origin server (`scripts/omega_exchange_server.py`),
+  SHA256-verified client (`scripts/exchange_client.py`), installer with Tailscale JSON
+  auto-detection & peer parity (`scripts/exchange_install.sh`), `comms_check.py`,
+  `sync_state.py`, and optional `[exchange]` extra in `pyproject.toml`.
+- **Exchange v3 test suite (93 tests)** — `test_exchange_server.py` (47),
+  `test_exchange_client.py` (20), `test_sync_state_publish.py` (6), `test_comms_check.py` (20).
+- **Federation & Governance Docs** — `docs/operations/EXCHANGE_V3.md`,
+  `docs/federation/N0_EXCHANGE_V3_PROMOTION_GUIDE.md`,
+  `docs/federation/N0_EXCHANGE_V3_IMPLEMENTATION_GUIDE.md`,
+  co-signed `docs/federation/REPO_TOPOLOGY.md` v1.3, `.opencode/rules/antigravity-seat.md`.
+
+### Fixed
+- **Hub Tailscale Host/CORS validation** — allowlisted tailnet DNS in `server.py` / `middleware.py` (421 fix).
+- **Security hardening** — P0-1 path traversal blocked (404), P0-2 write protection (403),
+  P0-3 legacy `hub_tools/exchange.py` neutralized, P2-2 fail-closed GET (409).
+- **Temple-Grade gates** — D-628 `axioms.yaml` skip guard in `test_axiom_registry.py`,
+  removed unused `import asyncio` in `scripts/wad_hot_reload.py`, refreshed M23 baseline.
+
 ## [v1.6.0a10] - 2026-11-23
 
 Release-pipeline repair, continued. `v1.6.0a9` reached temple-grade but the
