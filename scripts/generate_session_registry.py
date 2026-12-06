@@ -75,6 +75,12 @@ def render(registry, annotations):
         "",
         "# 🔱 Expert Session Registry (GENERATED VIEW)",
         "",
+        "> ⚠️ **DO NOT PAGE PEER EIS IDs FROM THIS FILE** — this is a GENERATED historical view, not a peer session index.",
+        "> It is STRUCTURALLY INCAPABLE of resolving peer session IDs: one row per agent while the store holds 285+",
+        "> structural EIS and multi-EIS per entity is the norm. The SHAPE is wrong, so refreshing the data cannot make it",
+        "> a valid source of peer session ids. For peers use `who_is('<peer>')` instead — that is the live query path.",
+        "> This file remains a legitimate HISTORICAL TASK-REGISTRY view only.",
+        "",
         f"**Generated**: {now} · **Sources**: `TASK_REGISTRY.json` ({len(tasks)} tasks), "
         f"`session_annotations.yaml` ({len(annotations)} annotations)",
         "",

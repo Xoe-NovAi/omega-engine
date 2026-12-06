@@ -254,6 +254,7 @@ data/coordination/ALPHA_RELEASE_PLAN_20260907.md
 
 # Entity State (M11/M15 compliance)
 data/entities/makali/session_gnosis.md
+data/entities/makali/soul.yaml          # Makali entity soul — needed by tests/test_who_is.py
 data/entities/makali/proposed_lessons.yaml
 data/entities/kali/session_gnosis.md
 data/entities/kali/proposed_lessons.yaml
