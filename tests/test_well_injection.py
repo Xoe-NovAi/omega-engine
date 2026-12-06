@@ -133,6 +133,8 @@ class TestWellInjectionResilience(unittest.TestCase):
     """A malformed record must degrade to OMITTED, never to EVERYTHING omitted."""
 
     def setUp(self):
+        if not PLUGIN.is_file() or NODE is None:
+            self.skipTest("gnosis-leash.js or node/bun not available (local/internal-only plugin)")
         self.dir = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
 

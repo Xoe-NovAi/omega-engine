@@ -82,10 +82,14 @@ def _make_repo(tmp_path: Path) -> Path:
     (repo / "secret.txt").write_text("private\n")
     (repo / "allowlist.txt").write_text(MINIMAL_ALLOWLIST)
     # Copy redaction scripts so the script's redaction gate passes
+    cut_redact = REPO_ROOT / "scripts" / "cut_redact.py"
+    cut_patterns = REPO_ROOT / "scripts" / "cut_redaction_patterns.tsv"
+    if not cut_redact.is_file() or not cut_patterns.is_file():
+        pytest.skip("scripts/cut_redact.py is internal-only (not in PUBLIC_ALLOWLIST.txt)")
     (repo / "scripts").mkdir()
     import shutil
-    shutil.copy(REPO_ROOT / "scripts" / "cut_redact.py", repo / "scripts" / "cut_redact.py")
-    shutil.copy(REPO_ROOT / "scripts" / "cut_redaction_patterns.tsv", repo / "scripts" / "cut_redaction_patterns.tsv")
+    shutil.copy(cut_redact, repo / "scripts" / "cut_redact.py")
+    shutil.copy(cut_patterns, repo / "scripts" / "cut_redaction_patterns.tsv")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "seed")
     return repo

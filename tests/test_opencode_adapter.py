@@ -27,6 +27,8 @@ def test_soul_render_all_entities():
 
 def test_soul_render_identity_schema():
     """soul_render produces valid output for ANAi identity: schema."""
+    if not (REPO / "config" / "wads" / "arcana_novai").is_dir():
+        pytest.skip("arcana_novai WAD is internal-only (not in PUBLIC_ALLOWLIST.txt)")
     result = subprocess.run(
         [PYTHON, str(REPO / "scripts" / "soul_render.py"), "avgn"],
         capture_output=True, text=True,
