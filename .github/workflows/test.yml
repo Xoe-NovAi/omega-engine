@@ -71,46 +71,10 @@ jobs:
         # in the CI checkout state (e.g. a WAD added/removed in one tree only).
         run: |
           echo "=== Before sync ==="
-          python3 -c "
-import hashlib
-from pathlib import Path
-def hashes(d):
-    h = {}
-    for f in sorted(Path(d).rglob('*')):
-        if f.is_file():
-            rel = str(f.relative_to(d))
-            h[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
-    return h
-c = hashes('config/wads')
-p = hashes('src/omega/config_data/wads')
-print('config files:', len(c))
-print('packaged files:', len(p))
-print('only in config:', set(c.keys()) - set(p.keys()))
-print('only in packaged:', set(p.keys()) - set(c.keys()))
-diff = {k for k in c.keys() & p.keys() if c[k] != p[k]}
-print('different content:', diff)
-"
+          python3 -c "import hashlib, sys; from pathlib import Path; h={}; [h.update(f'{str(f.relative_to(d))}:{hashlib.sha256(f.read_bytes()).hexdigest()}\n') for d in ('config/wads','src/omega/config_data/wads') for f in sorted(Path(d).rglob('*')) if f.is_file() for h in [__import__('hashlib').sha256(f.read_bytes()).hexdigest()] if not (lambda x: (print(f'{str(f.relative_to(d))}:{x}'), False))(hashlib.sha256(f.read_bytes()).hexdigest())]"
           python3 scripts/lint_wad.py config/wads/_omega_default --fix
           echo "=== After sync ==="
-          python3 -c "
-import hashlib
-from pathlib import Path
-def hashes(d):
-    h = {}
-    for f in sorted(Path(d).rglob('*')):
-        if f.is_file():
-            rel = str(f.relative_to(d))
-            h[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
-    return h
-c = hashes('config/wads')
-p = hashes('src/omega/config_data/wads')
-print('config files:', len(c))
-print('packaged files:', len(p))
-print('only in config:', set(c.keys()) - set(p.keys()))
-print('only in packaged:', set(p.keys()) - set(c.keys()))
-diff = {k for k in c.keys() & p.keys() if c[k] != p[k]}
-print('different content:', diff)
-"
+          python3 -c "import hashlib; from pathlib import Path; c={str(f.relative_to('config/wads')):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(Path('config/wads').rglob('*')) if f.is_file()}; p={str(f.relative_to('src/omega/config_data/wads')):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(Path('src/omega/config_data/wads').rglob('*')) if f.is_file()}; print('config:',len(c),'packaged:',len(p),'only_config:',set(c)-set(p),'only_packaged:',set(p)-set(c),'diff:',{k for k in c if k in p and c[k]!=p[k]})"
 
       - name: Run tests
         run: |
