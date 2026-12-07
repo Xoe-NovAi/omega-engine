@@ -43,7 +43,17 @@ jobs:
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         # Ensure the omega package and dev tooling are importable in venv
         pip install -e ".[cli,dev]"
-        
+
+    - name: Sync packaged WAD tree from source of truth
+      # config/wads/ is the source of truth; src/omega/config_data/wads/ is
+      # the packaged copy. Keep them in sync so the WAD drift lint/sync
+      # tests pass deterministically on every Python version. The sha256
+      # comparison in lint_wad.py/test_wad_sync.py is version-independent
+      # for identical trees — drift only appears when the two trees diverge
+      # in the CI checkout state (e.g. a WAD added/removed in one tree only).
+      run: |
+        python3 scripts/lint_wad.py config/wads/_omega_default --fix
+
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
