@@ -70,7 +70,47 @@ jobs:
         # for identical trees — drift only appears when the two trees diverge
         # in the CI checkout state (e.g. a WAD added/removed in one tree only).
         run: |
+          echo "=== Before sync ==="
+          python3 -c "
+import hashlib
+from pathlib import Path
+def hashes(d):
+    h = {}
+    for f in sorted(Path(d).rglob('*')):
+        if f.is_file():
+            rel = str(f.relative_to(d))
+            h[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    return h
+c = hashes('config/wads')
+p = hashes('src/omega/config_data/wads')
+print('config files:', len(c))
+print('packaged files:', len(p))
+print('only in config:', set(c.keys()) - set(p.keys()))
+print('only in packaged:', set(p.keys()) - set(c.keys()))
+diff = {k for k in c.keys() & p.keys() if c[k] != p[k]}
+print('different content:', diff)
+"
           python3 scripts/lint_wad.py config/wads/_omega_default --fix
+          echo "=== After sync ==="
+          python3 -c "
+import hashlib
+from pathlib import Path
+def hashes(d):
+    h = {}
+    for f in sorted(Path(d).rglob('*')):
+        if f.is_file():
+            rel = str(f.relative_to(d))
+            h[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    return h
+c = hashes('config/wads')
+p = hashes('src/omega/config_data/wads')
+print('config files:', len(c))
+print('packaged files:', len(p))
+print('only in config:', set(c.keys()) - set(p.keys()))
+print('only in packaged:', set(p.keys()) - set(c.keys()))
+diff = {k for k in c.keys() & p.keys() if c[k] != p[k]}
+print('different content:', diff)
+"
 
       - name: Run tests
         run: |
