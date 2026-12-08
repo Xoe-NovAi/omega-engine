@@ -76,9 +76,13 @@ jobs:
           echo "=== After sync ==="
           python3 scripts/wad_debug.py
 
-      - name: Run tests
+      - name: Run drift-sensitive tests first (WAD sync/lint)
         run: |
-          python3 -m pytest tests/ -v --tb=short -x
+          python3 -m pytest tests/test_wad_sync.py tests/test_opencode_adapter.py::test_lint_wad_all -v --tb=short -x
+
+      - name: Run remaining tests
+        run: |
+          python3 -m pytest tests/ --ignore=tests/test_wad_sync.py --deselect=tests/test_opencode_adapter.py::test_lint_wad_all -v --tb=short -x
 
       - name: Verify Mining Ports (S3 Engineering)
         run: |
